@@ -3,14 +3,18 @@ from sqlalchemy.orm import Session
 
 from db.database import get_db
 from schemas.course_schema import CourseCreate, CourseResponse, CourseUpdate
-from services import college_service
+from services import auth_service, college_service
 
 
 router = APIRouter(prefix="/courses", tags=["Courses"])
 
 
 @router.post("/", response_model=CourseResponse, status_code=status.HTTP_201_CREATED)
-def register_course(course: CourseCreate, db: Session = Depends(get_db)):
+def register_course(
+    course: CourseCreate,
+    db: Session = Depends(get_db),
+    _current_user=Depends(auth_service.require_roles(["admin"])),
+):
     try:
         return college_service.create_course(db, course)
     except college_service.CourseNameAlreadyExistsError:
@@ -21,12 +25,19 @@ def register_course(course: CourseCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/", response_model=list[CourseResponse])
-def get_courses(db: Session = Depends(get_db)):
+def get_courses(
+    db: Session = Depends(get_db),
+    _current_user=Depends(auth_service.require_roles(["admin", "student"])),
+):
     return college_service.get_all_courses(db)
 
 
 @router.get("/{course_id}", response_model=CourseResponse)
-def get_course(course_id: str, db: Session = Depends(get_db)):
+def get_course(
+    course_id: str,
+    db: Session = Depends(get_db),
+    _current_user=Depends(auth_service.require_roles(["admin", "student"])),
+):
     course = college_service.get_course_by_id(db, course_id)
     if course is None:
         raise HTTPException(
@@ -37,7 +48,12 @@ def get_course(course_id: str, db: Session = Depends(get_db)):
 
 
 @router.put("/{course_id}", response_model=CourseResponse)
-def update_course(course_id: str, course: CourseUpdate, db: Session = Depends(get_db)):
+def update_course(
+    course_id: str,
+    course: CourseUpdate,
+    db: Session = Depends(get_db),
+    _current_user=Depends(auth_service.require_roles(["admin"])),
+):
     try:
         updated_course = college_service.update_course(db, course_id, course)
     except college_service.CourseNameAlreadyExistsError:
@@ -56,7 +72,11 @@ def update_course(course_id: str, course: CourseUpdate, db: Session = Depends(ge
 
 
 @router.delete("/{course_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_course(course_id: str, db: Session = Depends(get_db)):
+def delete_course(
+    course_id: str,
+    db: Session = Depends(get_db),
+    _current_user=Depends(auth_service.require_roles(["admin"])),
+):
     deleted_course = college_service.delete_course(db, course_id)
     if deleted_course is None:
         raise HTTPException(
