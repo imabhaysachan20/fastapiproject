@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from db.models import Course, Student
 from schemas.course_schema import CourseCreate, CourseUpdate
 from schemas.enrollment_schema import EnrollmentCreate, EnrollmentResponse
+from schemas.pagination_schema import PaginationMeta
 from schemas.student_schema import StudentCreate, StudentUpdate
 
 
@@ -30,6 +31,20 @@ def create_student(db: Session, student: StudentCreate) -> Student:
 
 def get_all_students(db: Session) -> list[Student]:
     return db.query(Student).all()
+
+
+def get_students_paginated(db: Session, page: int, page_size: int) -> tuple[list[Student], PaginationMeta]:
+    total_items = db.query(Student).count()
+    total_pages = (total_items + page_size - 1) // page_size
+    offset = (page - 1) * page_size
+    students = db.query(Student).offset(offset).limit(page_size).all()
+
+    return students, PaginationMeta(
+        page=page,
+        page_size=page_size,
+        total_items=total_items,
+        total_pages=total_pages,
+    )
 
 
 def get_student_by_id(db: Session, student_id: str) -> Student | None:
@@ -80,6 +95,20 @@ def create_course(db: Session, course: CourseCreate) -> Course:
 
 def get_all_courses(db: Session) -> list[Course]:
     return db.query(Course).all()
+
+
+def get_courses_paginated(db: Session, page: int, page_size: int) -> tuple[list[Course], PaginationMeta]:
+    total_items = db.query(Course).count()
+    total_pages = (total_items + page_size - 1) // page_size
+    offset = (page - 1) * page_size
+    courses = db.query(Course).offset(offset).limit(page_size).all()
+
+    return courses, PaginationMeta(
+        page=page,
+        page_size=page_size,
+        total_items=total_items,
+        total_pages=total_pages,
+    )
 
 
 def get_course_by_id(db: Session, course_id: str) -> Course | None:

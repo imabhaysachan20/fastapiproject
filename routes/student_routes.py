@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from db.database import get_db
+from schemas.pagination_schema import PaginatedStudentsResponse
 from schemas.student_schema import StudentCreate, StudentResponse, StudentUpdate
 from services import auth_service, college_service
 
@@ -24,12 +25,15 @@ def register_student(
         )
 
 
-@router.get("/", response_model=list[StudentResponse])
+@router.get("/", response_model=PaginatedStudentsResponse)
 def get_students(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=100),
     db: Session = Depends(get_db),
     _current_user=Depends(auth_service.require_roles(["admin"])),
 ):
-    return college_service.get_all_students(db)
+    students, meta = college_service.get_students_paginated(db, page, page_size)
+    return PaginatedStudentsResponse(items=students, meta=meta)
 
 
 @router.get("/{student_id}", response_model=StudentResponse)
